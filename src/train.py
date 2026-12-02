@@ -1,4 +1,5 @@
 """Train the CNN on CIFAR-10"""
+import argparse
 
 import torch
 from torch import nn
@@ -11,14 +12,43 @@ BATCH_SIZE = 128
 EPOCHS = 10
 LEARNING_RATE = 0.01
 
+# Experiment configuration
+# AUGMENTATION = False
+#AUGMENTATION = True
+#MODEL_PATH = "results/cnn.pth"
+#MODEL_PATH = "results/cnn_flip.pth"
+#MODEL_PATH = "results/cnn_crop.pth"
+
 def main():
     # Select the device
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Using device: {device}")
 
+    # Select the augmentation from command line
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--augmentation",
+        choices=["none", "flip", "crop"],
+        default="none",
+    )
+
+    args = parser.parse_args()
+
+    print(f"Using augmentation: {args.augmentation}")
+
+    # Select model path
+    model_path = {
+        "none": "results/cnn.pth",
+        "flip": "results/cnn_flip.pth",
+        "crop": "results/cnn_crop.pth",
+    }
+
+    model_path = model_path[args.augmentation]
+
     # Load the data
     train_loader, val_loader, _, _= get_dataloaders(
         batch_size=BATCH_SIZE,
+        augmentation_type=args.augmentation,
     )
 
     # Create the model
@@ -87,8 +117,8 @@ def main():
         )
 
     # Save model.
-    torch.save(model.state_dict(), "results/cnn.pth")
-    print("Model saved")
+    torch.save(model.state_dict(), model_path)
+    print(f"Model saved to {model_path}")
 
 if __name__ == "__main__":
     main()

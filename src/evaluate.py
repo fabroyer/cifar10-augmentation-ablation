@@ -38,21 +38,29 @@ def main():
     # Load the data
     _, _, test_loader, _= get_dataloaders()
 
-    # Create the model
-    model = CNN().to(device)
-    model.load_state_dict(torch.load("results/cnn.pth", map_location=device))
+    models = {
+        "Baseline -": "results/cnn.pth",
+        "Horizontal Flip -": "results/cnn_flip.pth",
+        "Random crop -": "results/cnn_crop.pth",
+    }
 
     # Loss function
     loss_fn = nn.CrossEntropyLoss()
 
-    # Evaluate the model
-    test_loss, test_accuracy = evaluate(model, test_loader, loss_fn, device)
+    for name, model_path in models.items():
+        # Create the model
+        model = CNN().to(device)
+        model.load_state_dict(torch.load(model_path, map_location=device))
 
-    # Display result
-    print(
-        f"Test loss: {test_loss:.4f} "
-        f"Test accuracy: {test_accuracy:.2%} "
-    )
+        # Evaluate the model
+        test_loss, test_accuracy = evaluate(model, test_loader, loss_fn, device)
+
+        # Display result
+        print(
+            f"{name}"
+            f"Test loss: {test_loss:.4f} "
+            f"Test accuracy: {test_accuracy:.2%} "
+        )
 
 if __name__ == "__main__":
     main()
