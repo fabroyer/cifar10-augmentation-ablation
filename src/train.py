@@ -1,5 +1,7 @@
 """Train the CNN on CIFAR-10"""
 import argparse
+import csv
+from pathlib import Path
 
 import torch
 from torch import nn
@@ -11,6 +13,16 @@ from src.models.cnn import CNN
 BATCH_SIZE = 128
 EPOCHS = 10
 LEARNING_RATE = 0.01
+
+# CSV configuration
+METRICS_PATH = Path("results/metrics.csv")
+CSV_COLUMNS = [
+    "experiment",
+    "train_accuracy",
+    "val_accuracy",
+    "test_accuracy",
+    "test_loss",
+]
 
 # Experiment configuration
 # AUGMENTATION = False
@@ -119,6 +131,49 @@ def main():
     # Save model.
     torch.save(model.state_dict(), model_path)
     print(f"Model saved to {model_path}")
+
+    # Save training and validation metrics
+    save_training_metrics(
+        args.augmentation,
+        train_accuracy * 100,
+        val_accuracy * 100,
+    )
+
+def save_training_metrics(experiment, train_accuracy, val_accuracy):
+    """Save training and validation metrics to CSV file"""
+
+    METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    rows = []
+
+    # Read existing results
+    if METRICS_PATH.exists():
+        with open(METRICS_PATH, "r", newline="") as file:
+            rows = list(csv.DictReader(file))
+
+    # Create the new experiment result
+    new_row = {
+        "experiment": experiment,
+        "train_accuracy": f"{train_accuracy:.2f}",
+        "val_accuracy": f"{val_accuracy:.2f}",
+        "test_accuracy": "",
+        "test_loss": "",
+    }
+
+    # Replace the experiment if it already exists
+    rows = [
+        row for row in rows if row["experiment"] != experiment
+    ]
+
+    rows.append(new_row)
+
+    # Write updated results
+    with open(METRICS_PATH, "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=CSV_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"Metrics saved to {METRICS_PATH}")
+
 
 if __name__ == "__main__":
     main()
