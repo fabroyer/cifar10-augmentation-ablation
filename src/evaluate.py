@@ -52,15 +52,16 @@ def main():
     # Loss function
     loss_fn = nn.CrossEntropyLoss()
 
+    # Name and path of each saved models
     for name, model_path in models.items():
-        # Create the model
+        # Create the model and load saved parameters
         model = CNN().to(device)
         model.load_state_dict(torch.load(model_path, map_location=device))
 
         # Evaluate the model
         test_loss, test_accuracy = evaluate(model, test_loader, loss_fn, device)
 
-        # Display result
+        # Display results
         print(
             f"{name}"
             f"Test loss: {test_loss:.4f} "

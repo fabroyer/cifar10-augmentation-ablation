@@ -9,7 +9,7 @@ from torch import nn
 from src.data import get_dataloaders
 from src.models.cnn import CNN
 
-# Hyperparameters
+# Hyperparameters, 128 pictures at the same time
 BATCH_SIZE = 128
 EPOCHS = 10
 LEARNING_RATE = 0.01
@@ -24,19 +24,12 @@ CSV_COLUMNS = [
     "test_loss",
 ]
 
-# Experiment configuration
-# AUGMENTATION = False
-#AUGMENTATION = True
-#MODEL_PATH = "results/cnn.pth"
-#MODEL_PATH = "results/cnn_flip.pth"
-#MODEL_PATH = "results/cnn_crop.pth"
-
 def main():
     # Select the device
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Using device: {device}")
 
-    # Select the augmentation from command line
+    # Select the augmentation from the command line, argparse retrieves information from the terminal
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--augmentation",
@@ -57,16 +50,17 @@ def main():
 
     model_path = model_path[args.augmentation]
 
-    # Load the data
+    # Load the data from data.py get_dataloaders() function
     train_loader, val_loader, _, _= get_dataloaders(
         batch_size=BATCH_SIZE,
         augmentation_type=args.augmentation,
     )
 
-    # Create the model
+    # Instance of CNN model
     model = CNN().to(device)
 
-    # Loss function and optimizer
+    # Loss function measures the difference between predictions and true labels
+    # Optimizer modify weight (how important is a value) and bias (modify result) to reduce loss
     loss_fn = nn.CrossEntropyLoss()
     optimizer = torch.optim.SGD(
         model.parameters(),
@@ -80,27 +74,32 @@ def main():
         train_loss = 0
         train_correct = 0
 
+        # X: images, y: labels
         for X, y in train_loader:
             X, y = X.to(device), y.to(device)
 
-            # Forward pass
+            # Forward pass, loss show how far predictions are from good answers
             logits = model(X)
             loss = loss_fn(logits, y)
 
             # Backward pass and optimization
+            # gradient to zero, a gradient show how weight and bias modify loss and what to do
             optimizer.zero_grad()
+            # backpropagation, calculate gradients
             loss.backward()
+            # with gradient, modify weight and bias
             optimizer.step()
 
-            # Calculate metrics
+            # Calculate metrics; * X.size if the last batch is smaller; argmax par the bigger logit; sum is adding True
             train_loss += loss.item() * X.size(0)
             predictions = logits.argmax(dim=1)
             train_correct += (predictions == y).sum().item()
 
+        # Mean of loss and accuracy
         train_loss = train_loss / len(train_loader.dataset)
         train_accuracy = train_correct / len(train_loader.dataset)
 
-        # Validation loop
+        # Validation loop, same logic
         model.eval()
 
         val_loss = 0
@@ -119,7 +118,7 @@ def main():
         val_loss = val_loss / len(val_loader.dataset)
         val_accuracy = val_correct / len(val_loader.dataset)
 
-        # Display result
+        # Display result from epoch 1 to 10 and not 0 to 9
         print(
             f"Epoch [{epoch+1}/{EPOCHS}] "
             f"Train loss: {train_loss:.4f} "
@@ -159,7 +158,7 @@ def save_training_metrics(experiment, train_accuracy, val_accuracy):
         "test_loss": "",
     }
 
-    # Replace the experiment if it already exists
+    # Replace the experiment if it already exists, keep the others
     rows = [
         row for row in rows if row["experiment"] != experiment
     ]

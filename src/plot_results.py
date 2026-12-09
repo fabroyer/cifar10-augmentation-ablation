@@ -17,6 +17,8 @@ df.plot(kind="bar", figsize=(8, 5))
 plt.title("CIFAR-10 - Augmentation comparison")
 plt.ylabel("Accuracy (%)")
 plt.xlabel("Experiment")
+# Set the y-axis limits from 0 to 100
+# Keep x-axis labels horizontal.
 plt.ylim(0, 100)
 plt.xticks(rotation=0)
 plt.legend(["Train", "Validation", "Test"])
